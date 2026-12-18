@@ -449,5 +449,20 @@ class TestResetRestoresEveryJobEvaluationValue(unittest.TestCase):
         self.assertIn("[YOUR_PERMIT_TIMING_LIMITS]", step, "a run with no limits must restore the placeholder, not keep old limits")
         self.assertNotIn("add a second gate", step)
 
+class TestPreferredEmployerTypeToken(unittest.TestCase):
+    TOKEN = "[YOUR_PREFERRED_EMPLOYER_TYPE]"
+
+    def test_setup_asks_for_it_and_replaces_it_or_drops_the_line(self):
+        setup = SETUP.read_text(encoding="utf-8")
+        ask = section(setup, "### Section 9: Job Search Configuration", "**Important:** Also suggest")
+        self.assertIn("Preferred employer type", ask, "Section 9 must ask for the value the search template needs")
+        step = section(setup, "### 9. Generate `.claude/skills/job-scraper/search-queries.md`", "## Step 4")
+        self.assertIn(self.TOKEN, step)
+        self.assertIn("Never leave the literal token", step)
+
+    def test_reset_restores_it(self):
+        self.assertIn(self.TOKEN, RESET.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
