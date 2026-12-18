@@ -459,9 +459,14 @@ class TestPreferredEmployerTypeToken(unittest.TestCase):
         step = section(setup, "### 9. Generate `.claude/skills/job-scraper/search-queries.md`", "## Step 4")
         self.assertIn(self.TOKEN, step)
         self.assertIn("Never leave the literal token", step)
+        self.assertIn("re-add whichever is missing", step, "a later run with an answer must restore a removed line")
 
     def test_reset_restores_it(self):
-        self.assertIn(self.TOKEN, RESET.read_text(encoding="utf-8"))
+        bullet = next(
+            (line for line in RESET.read_text(encoding="utf-8").splitlines() if line.startswith("- **Search Sites**")),
+            "",
+        )
+        self.assertIn(self.TOKEN, bullet, "the token belongs in /reset's search-queries restore bullet")
 
 
 if __name__ == "__main__":
