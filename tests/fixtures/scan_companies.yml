@@ -1,0 +1,550 @@
+# Generic fixture for the scan tests. No real companies, no personal data.
+tracked_companies:
+
+  - name: Sample Company 001
+    careers_url: https://example.com/jobs/001
+    enabled: true
+
+  - name: Sample Company 002
+    careers_url: https://example.com/jobs/002
+    enabled: true
+
+  - name: Sample Company 003
+    careers_url: https://example.com/jobs/003
+    enabled: true
+
+  - name: Sample Company 004
+    careers_url: https://example.com/jobs/004
+    enabled: true
+
+  - name: Sample Company 005
+    careers_url: https://example.com/jobs/005
+    enabled: true
+
+  - name: Sample Company 006
+    careers_url: https://example.com/jobs/006
+    enabled: true
+
+  - name: Sample Company 007
+    careers_url: https://example.com/jobs/007
+    enabled: true
+
+  - name: Sample Company 008
+    careers_url: https://example.com/jobs/008
+    enabled: true
+
+  - name: Sample Company 009
+    careers_url: https://example.com/jobs/009
+    enabled: true
+
+  - name: Sample Company 010
+    careers_url: https://example.com/jobs/010
+    enabled: true
+
+  - name: Sample Company 011
+    careers_url: https://example.com/jobs/011
+    enabled: true
+
+  - name: Sample Company 012
+    careers_url: https://example.com/jobs/012
+    enabled: true
+
+  - name: Sample Company 013
+    careers_url: https://example.com/jobs/013
+    enabled: true
+
+  - name: Sample Company 014
+    careers_url: https://example.com/jobs/014
+    enabled: true
+
+  - name: Sample Company 015
+    careers_url: https://example.com/jobs/015
+    enabled: true
+
+  - name: Sample Company 016
+    careers_url: https://example.com/jobs/016
+    enabled: true
+
+  - name: Sample Company 017
+    careers_url: https://example.com/jobs/017
+    enabled: true
+
+  - name: Sample Company 018
+    careers_url: https://example.com/jobs/018
+    enabled: true
+
+  - name: Sample Company 019
+    careers_url: https://example.com/jobs/019
+    enabled: true
+
+  - name: Sample Company 020
+    careers_url: https://example.com/jobs/020
+    enabled: true
+
+  - name: Sample Company 021
+    careers_url: https://example.com/jobs/021
+    enabled: true
+
+  - name: Sample Company 022
+    careers_url: https://example.com/jobs/022
+    enabled: true
+
+  - name: Sample Company 023
+    careers_url: https://example.com/jobs/023
+    enabled: true
+
+  - name: Sample Company 024
+    careers_url: https://example.com/jobs/024
+    enabled: true
+
+  - name: Sample Company 025
+    careers_url: https://example.com/jobs/025
+    enabled: true
+
+  - name: Sample Company 026
+    careers_url: https://example.com/jobs/026
+    enabled: true
+
+  - name: Sample Company 027
+    careers_url: https://example.com/jobs/027
+    enabled: true
+
+  - name: Sample Company 028
+    careers_url: https://example.com/jobs/028
+    enabled: true
+
+  - name: Sample Company 029
+    careers_url: https://example.com/jobs/029
+    enabled: true
+
+  - name: Sample Company 030
+    careers_url: https://example.com/jobs/030
+    enabled: true
+
+  - name: Sample Company 031
+    careers_url: https://example.com/jobs/031
+    enabled: true
+
+  - name: Sample Company 032
+    careers_url: https://example.com/jobs/032
+    enabled: true
+
+  - name: Sample Company 033
+    careers_url: https://example.com/jobs/033
+    enabled: true
+
+  - name: Sample Company 034
+    careers_url: https://example.com/jobs/034
+    enabled: true
+
+  - name: Sample Company 035
+    careers_url: https://example.com/jobs/035
+    enabled: true
+
+  - name: Sample Company 036
+    careers_url: https://example.com/jobs/036
+    enabled: true
+
+  - name: Sample Company 037
+    careers_url: https://example.com/jobs/037
+    enabled: true
+
+  - name: Sample Company 038
+    careers_url: https://example.com/jobs/038
+    enabled: true
+
+  - name: Sample Company 039
+    careers_url: https://example.com/jobs/039
+    enabled: true
+
+  - name: Sample Company 040
+    careers_url: https://example.com/jobs/040
+    enabled: true
+
+  - name: Sample Company 041
+    careers_url: https://example.com/jobs/041
+    enabled: true
+
+  - name: Sample Company 042
+    careers_url: https://example.com/jobs/042
+    enabled: true
+
+  - name: Sample Company 043
+    careers_url: https://example.com/jobs/043
+    enabled: true
+
+  - name: Sample Company 044
+    careers_url: https://example.com/jobs/044
+    enabled: true
+
+  - name: Sample Company 045
+    careers_url: https://example.com/jobs/045
+    enabled: true
+
+  - name: Sample Company 046
+    careers_url: https://example.com/jobs/046
+    enabled: true
+
+  - name: Sample Company 047
+    careers_url: https://example.com/jobs/047
+    enabled: true
+
+  - name: Sample Company 048
+    careers_url: https://example.com/jobs/048
+    enabled: true
+
+  - name: Sample Company 049
+    careers_url: https://example.com/jobs/049
+    enabled: true
+
+  - name: Sample Company 050
+    careers_url: https://example.com/jobs/050
+    enabled: true
+
+  - name: Sample Company 051
+    careers_url: https://example.com/jobs/051
+    enabled: true
+
+  - name: Sample Company 052
+    careers_url: https://example.com/jobs/052
+    enabled: true
+
+  - name: Sample Company 053
+    careers_url: https://example.com/jobs/053
+    enabled: true
+
+  - name: Sample Company 054
+    careers_url: https://example.com/jobs/054
+    enabled: true
+
+  - name: Sample Company 055
+    careers_url: https://example.com/jobs/055
+    enabled: true
+
+  - name: Sample Company 056
+    careers_url: https://example.com/jobs/056
+    enabled: true
+
+  - name: Sample Company 057
+    careers_url: https://example.com/jobs/057
+    enabled: true
+
+  - name: Sample Company 058
+    careers_url: https://example.com/jobs/058
+    enabled: true
+
+  - name: Sample Company 059
+    careers_url: https://example.com/jobs/059
+    enabled: true
+
+  - name: Sample Company 060
+    careers_url: https://example.com/jobs/060
+    enabled: true
+
+  - name: Sample Company 061
+    careers_url: https://example.com/jobs/061
+    enabled: true
+
+  - name: Sample Company 062
+    careers_url: https://example.com/jobs/062
+    enabled: true
+
+  - name: Sample Company 063
+    careers_url: https://example.com/jobs/063
+    enabled: true
+
+  - name: Sample Company 064
+    careers_url: https://example.com/jobs/064
+    enabled: true
+
+  - name: Sample Company 065
+    careers_url: https://example.com/jobs/065
+    enabled: true
+
+  - name: Sample Company 066
+    careers_url: https://example.com/jobs/066
+    enabled: true
+
+  - name: Sample Company 067
+    careers_url: https://example.com/jobs/067
+    enabled: true
+
+  - name: Sample Company 068
+    careers_url: https://example.com/jobs/068
+    enabled: true
+
+  - name: Sample Company 069
+    careers_url: https://example.com/jobs/069
+    enabled: true
+
+  - name: Sample Company 070
+    careers_url: https://example.com/jobs/070
+    enabled: true
+
+  - name: Sample Company 071
+    careers_url: https://example.com/jobs/071
+    enabled: true
+
+  - name: Sample Company 072
+    careers_url: https://example.com/jobs/072
+    enabled: true
+
+  - name: Sample Company 073
+    careers_url: https://example.com/jobs/073
+    enabled: true
+
+  - name: Sample Company 074
+    careers_url: https://example.com/jobs/074
+    enabled: true
+
+  - name: Sample Company 075
+    careers_url: https://example.com/jobs/075
+    enabled: true
+
+  - name: Sample Company 076
+    careers_url: https://example.com/jobs/076
+    enabled: true
+
+  - name: Sample Company 077
+    careers_url: https://example.com/jobs/077
+    enabled: true
+
+  - name: Sample Company 078
+    careers_url: https://example.com/jobs/078
+    enabled: true
+
+  - name: Sample Company 079
+    careers_url: https://example.com/jobs/079
+    enabled: true
+
+  - name: Sample Company 080
+    careers_url: https://example.com/jobs/080
+    enabled: true
+
+  - name: Sample Company 081
+    careers_url: https://example.com/jobs/081
+    enabled: true
+
+  - name: Sample Company 082
+    careers_url: https://example.com/jobs/082
+    enabled: true
+
+  - name: Sample Company 083
+    careers_url: https://example.com/jobs/083
+    enabled: true
+
+  - name: Sample Company 084
+    careers_url: https://example.com/jobs/084
+    enabled: true
+
+  - name: Sample Company 085
+    careers_url: https://example.com/jobs/085
+    enabled: true
+
+  - name: Sample Company 086
+    careers_url: https://example.com/jobs/086
+    enabled: true
+
+  - name: Sample Company 087
+    careers_url: https://example.com/jobs/087
+    enabled: true
+
+  - name: Sample Company 088
+    careers_url: https://example.com/jobs/088
+    enabled: true
+
+  - name: Sample Company 089
+    careers_url: https://example.com/jobs/089
+    enabled: true
+
+  - name: Sample Company 090
+    careers_url: https://example.com/jobs/090
+    enabled: true
+
+  - name: Sample Company 091
+    careers_url: https://example.com/jobs/091
+    enabled: true
+
+  - name: Sample Company 092
+    careers_url: https://example.com/jobs/092
+    enabled: true
+
+  - name: Sample Company 093
+    careers_url: https://example.com/jobs/093
+    enabled: true
+
+  - name: Sample Company 094
+    careers_url: https://example.com/jobs/094
+    enabled: true
+
+  - name: Sample Company 095
+    careers_url: https://example.com/jobs/095
+    enabled: true
+
+  - name: Sample Company 096
+    careers_url: https://example.com/jobs/096
+    enabled: true
+
+  - name: Sample Company 097
+    careers_url: https://example.com/jobs/097
+    enabled: true
+
+  - name: Sample Company 098
+    careers_url: https://example.com/jobs/098
+    enabled: true
+
+  - name: Sample Company 099
+    careers_url: https://example.com/jobs/099
+    enabled: true
+
+  - name: Sample Company 100
+    careers_url: https://example.com/jobs/100
+    enabled: true
+
+  - name: Sample Company 101
+    careers_url: https://example.com/jobs/101
+    enabled: true
+
+  - name: Sample Company 102
+    careers_url: https://example.com/jobs/102
+    enabled: true
+
+  - name: Sample Company 103
+    careers_url: https://example.com/jobs/103
+    enabled: true
+
+  - name: Sample Company 104
+    careers_url: https://example.com/jobs/104
+    enabled: true
+
+  - name: Sample Company 105
+    careers_url: https://example.com/jobs/105
+    enabled: true
+
+  - name: Sample Company 106
+    careers_url: https://example.com/jobs/106
+    enabled: true
+
+  - name: Sample Company 107
+    careers_url: https://example.com/jobs/107
+    enabled: true
+
+  - name: Sample Company 108
+    careers_url: https://example.com/jobs/108
+    enabled: true
+
+  - name: Sample Company 109
+    careers_url: https://example.com/jobs/109
+    enabled: true
+
+  - name: Sample Company 110
+    careers_url: https://example.com/jobs/110
+    enabled: true
+
+  - name: Sample Company 111
+    careers_url: https://example.com/jobs/111
+    enabled: true
+
+  - name: Sample Company 112
+    careers_url: https://example.com/jobs/112
+    enabled: true
+
+  - name: Sample Company 113
+    careers_url: https://example.com/jobs/113
+    enabled: true
+
+  - name: Sample Company 114
+    careers_url: https://example.com/jobs/114
+    enabled: true
+
+  - name: Sample Company 115
+    careers_url: https://example.com/jobs/115
+    enabled: true
+
+  - name: Sample Company 116
+    careers_url: https://example.com/jobs/116
+    enabled: true
+
+  - name: Sample Company 117
+    careers_url: https://example.com/jobs/117
+    enabled: true
+
+  - name: Sample Company 118
+    careers_url: https://example.com/jobs/118
+    enabled: true
+
+  - name: Sample Company 119
+    careers_url: https://example.com/jobs/119
+    enabled: true
+
+  - name: Sample Company 120
+    careers_url: https://example.com/jobs/120
+    enabled: true
+
+  - name: Sample Company 121
+    careers_url: https://example.com/jobs/121
+    enabled: true
+
+  - name: Sample Company 122
+    careers_url: https://example.com/jobs/122
+    enabled: true
+
+  - name: Sample Company 123
+    careers_url: https://example.com/jobs/123
+    enabled: true
+
+  - name: Sample Company 124
+    careers_url: https://example.com/jobs/124
+    enabled: true
+
+  - name: Sample Company 125
+    careers_url: https://example.com/jobs/125
+    enabled: true
+
+  - name: Sample Company 126
+    careers_url: https://example.com/jobs/126
+    enabled: true
+
+  - name: Sample Company 127
+    careers_url: https://example.com/jobs/127
+    enabled: true
+
+  - name: Sample Company 128
+    careers_url: https://example.com/jobs/128
+    enabled: true
+
+  - name: Sample Company 129
+    careers_url: https://example.com/jobs/129
+    enabled: true
+
+  - name: Sample Company 130
+    careers_url: https://example.com/jobs/130
+    enabled: true
+
+  - name: Sample Company 131
+    careers_url: https://example.com/jobs/131
+    enabled: true
+
+  - name: Sample Company 132
+    careers_url: https://example.com/jobs/132
+    enabled: true
+
+  - name: Sample Company 133
+    careers_url: https://example.com/jobs/133
+    enabled: true
+
+  - name: Sample Company 134
+    careers_url: https://example.com/jobs/134
+    enabled: true
+
+  - name: Disabled Sample 1
+    careers_url: https://example.com/off/1
+    enabled: false
+
+  - name: Disabled Sample 2
+    careers_url: https://example.com/off/2
+    enabled: false
+
+  - name: Disabled Sample 3
+    careers_url: https://example.com/off/3
+    enabled: false

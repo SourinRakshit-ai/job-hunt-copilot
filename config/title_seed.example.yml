@@ -1,0 +1,30 @@
+# Generic starting titles. Copy this file to config/title_seed.yml, edit the lists
+# to fit your search, then run: python3 tools/search_settings.py --init
+# config/title_seed.yml is gitignored, so your own choices stay out of the repo.
+#
+# positive: titles to keep (they become title_families in search.yml).
+# negative: titles to drop (they become title_block in search.yml).
+# Prefixes word: and stem: are understood by the scan engine.
+positive:
+  - Data Analyst
+  - Business Analyst
+  - Analytics Engineer
+  - Data Engineer
+  - Data Scientist
+  - Machine Learning Engineer
+  - Software Engineer
+  - Product Manager
+  - Program Manager
+  - Project Manager
+negative:
+  - Intern
+  - Internship
+  - Trainee
+  - Junior
+  - Graduate
+  - Apprentice
+  - word:Sales
+  - Recruiter
+  - Receptionist
+  - Driver
+  - Nurse

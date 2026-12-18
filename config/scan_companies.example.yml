@@ -1,0 +1,19 @@
+# Placeholder company list. Copy this file to config/scan_companies.yml and replace
+# the entries with the employers you want /scan to read.
+# config/scan_companies.yml is gitignored, so your own list stays out of the repo.
+#
+# Each entry needs a name and a careers_url. Set enabled: true to include it in a scan.
+# These placeholders are disabled so that nothing is fetched until you edit them.
+tracked_companies:
+
+  - name: Example Company One
+    careers_url: https://example.com/jobs/one
+    enabled: false
+
+  - name: Example Company Two
+    careers_url: https://example.com/jobs/two
+    enabled: false
+
+  - name: Example Company Three
+    careers_url: https://example.com/jobs/three
+    enabled: false

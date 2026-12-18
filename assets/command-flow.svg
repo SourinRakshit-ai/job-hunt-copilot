@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 480" role="img" aria-labelledby="t d">
+  <title id="t">Job Hunt Copilot command flow</title>
+  <desc id="d">Run /setup once to build your profile. The daily loop then runs /scrape to search job boards and company career pages, then /rank to score and shortlist, then /apply to draft a CV and cover letter. You submit on the employer's site, then /outcome records what happened, and /interview preps when one is booked. Anytime commands: /gmail-sync, /html-report, /notion-sync. Now and then commands: /expand, /upskill, /add-portal, /add-template, /reset.</desc>
+  <style>
+    .bg { fill: #FFFFFF; }
+    .ink { fill: #1F2933; }
+    .muted { fill: #52606D; }
+    .cmd { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 15px; font-weight: 600; }
+    .sub { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 12px; }
+    .tag { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 13px; font-weight: 600; }
+    .ln { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .main { stroke-width: 8; }
+    .thin { stroke-width: 3; stroke: #64748B; }
+    .find { stroke: #0F7C8C; }
+    .decide { stroke: #3B4BA8; }
+    .act { stroke: #D9961A; }
+    .follow { stroke: #8A3F79; }
+    .st { fill: #FFFFFF; stroke-width: 3; }
+    .st.quiet { stroke: #64748B; stroke-width: 2.5; }
+    .you { fill: #FFFFFF; stroke: #D9961A; stroke-width: 3; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0D1117; }
+      .ink { fill: #E6EDF3; }
+      .muted { fill: #9DA7B3; }
+      .thin { stroke: #8B98A9; }
+      .find { stroke: #2BB3C4; }
+      .decide { stroke: #8C9AEA; }
+      .act { stroke: #E8A93A; }
+      .follow { stroke: #C77FB5; }
+      .st { fill: #0D1117; }
+      .st.quiet { stroke: #8B98A9; }
+      .you { fill: #0D1117; stroke: #E8A93A; }
+    }
+  </style>
+
+  <rect class="bg" x="0" y="0" width="980" height="480" rx="12"/>
+
+  <!-- setup spur and find segment -->
+  <path class="ln main find" d="M60 62 V160 Q60 190 90 190 H380"/>
+  <!-- decide, act, follow-up -->
+  <path class="ln main decide" d="M380 190 H540"/>
+  <path class="ln main act" d="M540 190 H650"/>
+  <path class="ln main follow" d="M650 190 H800 V300"/>
+
+  <!-- stations on find line -->
+  <circle class="st find" cx="60" cy="62" r="9"/>
+  <circle class="st find" cx="190" cy="190" r="9"/>
+  <circle class="st decide" cx="380" cy="190" r="9"/>
+  <circle class="st act" cx="540" cy="190" r="9"/>
+  <rect class="you" x="640" y="180" width="20" height="20" rx="2"/>
+  <circle class="st follow" cx="800" cy="190" r="9"/>
+  <circle class="st follow" cx="800" cy="300" r="9"/>
+
+  <!-- main labels -->
+  <text class="cmd ink" x="82" y="62">/setup</text>
+  <text class="sub muted" x="82" y="80">build your profile, once</text>
+
+  <text class="cmd ink" x="181" y="154">/scrape</text>
+  <text class="sub muted" x="181" y="171">job boards and career pages</text>
+
+  <text class="cmd ink" x="371" y="228">/rank</text>
+  <text class="sub muted" x="371" y="245">score and shortlist</text>
+
+  <text class="cmd ink" x="531" y="154">/apply</text>
+  <text class="sub muted" x="531" y="171">draft CV and cover letter</text>
+
+  <text class="sub ink" x="631" y="229" style="font-size:15px;font-weight:600">You submit</text>
+  <text class="sub muted" x="631" y="246">on the employer's site</text>
+
+  <text class="cmd ink" x="791" y="154">/outcome</text>
+  <text class="sub muted" x="791" y="171">record what happened</text>
+
+  <text class="cmd ink" x="822" y="298">/interview</text>
+  <text class="sub muted" x="822" y="315">prep when one is booked</text>
+
+  <!-- anytime line -->
+  <text class="tag muted" x="20" y="374">Anytime</text>
+  <path class="ln thin" d="M130 370 H760"/>
+  <circle class="st quiet" cx="220" cy="370" r="9"/>
+  <circle class="st quiet" cx="420" cy="370" r="9"/>
+  <circle class="st quiet" cx="620" cy="370" r="9"/>
+  <text class="cmd ink" x="211" y="348">/gmail-sync</text>
+  <text class="cmd ink" x="411" y="348">/html-report</text>
+  <text class="cmd ink" x="611" y="348">/notion-sync</text>
+
+  <!-- now and then line -->
+  <text class="tag muted" x="20" y="444">Now and then</text>
+  <path class="ln thin" d="M130 440 H900"/>
+  <circle class="st quiet" cx="220" cy="440" r="9"/>
+  <circle class="st quiet" cx="370" cy="440" r="9"/>
+  <circle class="st quiet" cx="520" cy="440" r="9"/>
+  <circle class="st quiet" cx="690" cy="440" r="9"/>
+  <circle class="st quiet" cx="850" cy="440" r="9"/>
+  <text class="cmd ink" x="211" y="418">/expand</text>
+  <text class="cmd ink" x="361" y="418">/upskill</text>
+  <text class="cmd ink" x="511" y="418">/add-portal</text>
+  <text class="cmd ink" x="681" y="418">/add-template</text>
+  <text class="cmd ink" x="841" y="418">/reset</text>
+</svg>

@@ -1,0 +1,226 @@
+# Your one settings file. Copy this file to search.yml and edit search.yml.
+# search.yml is gitignored, so your personal choices stay out of the repo.
+# Run: python3 tools/search_settings.py --init   (copies this file and fills the title lists)
+
+# Path to the scan engine folder, relative to this file.
+engine_dir: ../scan-engine
+
+# India market: a job in these cities counts as India.
+india_cities:
+  - Bengaluru
+  - Bangalore
+
+# Location texts that mean remote within India.
+india_remote_labels:
+  - Remote - India
+  - Remote – India
+  - Remote, India
+  - Remote (India)
+  - Remote India
+  - India Remote
+  - India (Remote)
+
+# Abroad market: countries you would move to.
+abroad_countries:
+  - Austria
+  - Belgium
+  - Bulgaria
+  - Croatia
+  - Cyprus
+  - Czechia
+  - Denmark
+  - Estonia
+  - Finland
+  - France
+  - Germany
+  - Greece
+  - Hungary
+  - Iceland
+  - Ireland
+  - Italy
+  - Latvia
+  - Lithuania
+  - Luxembourg
+  - Malta
+  - Netherlands
+  - Norway
+  - Poland
+  - Portugal
+  - Romania
+  - Slovakia
+  - Slovenia
+  - Spain
+  - Sweden
+  - Switzerland
+  - United Kingdom
+  - Singapore
+  - Japan
+  - Thailand
+  - Vietnam
+  - United Arab Emirates
+  - Saudi Arabia
+  - Qatar
+  - Bahrain
+  - Kuwait
+  - Oman
+
+# Abroad market: cities you would move to.
+abroad_cities:
+  - London
+  - Dublin
+  - Amsterdam
+  - Berlin
+  - Munich
+  - Paris
+  - Madrid
+  - Barcelona
+  - Lisbon
+  - Warsaw
+  - Zurich
+  - Stockholm
+  - Copenhagen
+  - Oslo
+  - Helsinki
+  - Tokyo
+  - Osaka
+  - Singapore
+  - Bangkok
+  - Ho Chi Minh City
+  - Hanoi
+  - Dubai
+  - Abu Dhabi
+  - Riyadh
+  - Doha
+
+# Spellings that map to a country name above.
+country_aliases:
+  UK: United Kingdom
+  UAE: United Arab Emirates
+  KSA: Saudi Arabia
+  Viet Nam: Vietnam
+  Czech Republic: Czechia
+  Deutschland: Germany
+  日本: Japan
+  東京: Japan
+  BLR: Bengaluru
+  Prague: Czechia
+  Praha: Czechia
+  München: Munich
+  Munchen: Munich
+  Zürich: Zurich
+  Zuerich: Zurich
+  GB: United Kingdom
+  Great Britain: United Kingdom
+  England: United Kingdom
+  Scotland: United Kingdom
+  Wales: United Kingdom
+  Lisboa: Lisbon
+  Warszawa: Warsaw
+  Kraków: Poland
+  Krakow: Poland
+  Saigon: Ho Chi Minh City
+  HCMC: Ho Chi Minh City
+  Ho Chi Minh: Ho Chi Minh City
+  Jeddah: Saudi Arabia
+
+# Titles to drop. Placeholder list: `python3 tools/search_settings.py --init`
+# fills this from config/title_seed.yml. Prefixes word: and stem: are understood by the engine.
+title_block:
+  - Intern
+  - Junior
+
+# Titles to keep. Placeholder list: filled from config/title_seed.yml by --init.
+title_families:
+  - Analyst
+  - Manager
+
+# Skills match. /scrape reads each job description and scores it, so a strong
+# match passes whatever the title says. No AI tokens are used.
+#   skills_core:      8 to 15 tools and methods that define your work. They carry
+#                     75% of the score.
+#   skills_secondary: up to 20 nearby skills. They carry the other 25%.
+#   skills_threshold: the lowest score a job may have and still be kept. Leave it
+#                     null and nothing is dropped. Run
+#                     python3 tools/calibrate_skills.py to get a number based on
+#                     the jobs you already applied to, then set it here.
+# A job below the threshold is dropped with the reason "skills" and checked once
+# more after you change this file. A job with no description is always kept.
+# Terms match whole words, ignoring case, and a plain plural counts ("semantic
+# model" finds "semantic models"). "SQL" does not match "NoSQL". Spaces and
+# hyphens inside a term are interchangeable ("row-level security" finds "Row
+# Level Security"). Symbols belong to the term: C#, CI/CD, T-SQL.
+# One skill spelled in several ways goes in a list, and it counts once:
+#   - [Power BI, PowerBI]
+#   - [data modeling, data modelling]
+# Every spelling needs 2 characters or more (a single "R" would match "R&D").
+# skills_threshold needs at least one skills_core term.
+skills_core: []
+skills_secondary: []
+skills_threshold: null
+
+# Extra job boards and companies to scan.
+# Regional job boards for Asia, the Nordics, Europe and remote roles. /scrape passes
+# them to the engine. A board takes an optional `keywords` list; when omitted,
+# the first 8 title_families are used, in the key each board reads:
+# MyCareersFuture and Platsbanken take the list. Jobstreet, Glints and
+# Himalayas take one search word, so each gets one entry per keyword. The
+# others read the whole board.
+# None of these needs a login, cookie or API key. Set enabled: false to skip one.
+regional_boards:
+  - name: MyCareersFuture
+    provider: mycareersfuture
+    enabled: true
+  # Off: the Singapore host answers 403 Forbidden to non-browser requests; re-enable after `node update-system.mjs` and a clean dry run.
+  - name: Jobstreet Singapore
+    provider: jobstreet
+    api: https://sg.jobstreet.com/api/jobsearch/v5/search
+    siteKey: SG-Main
+    enabled: false
+  # Off: the site's firewall blocks non-browser requests; re-enable after `node update-system.mjs` and a clean dry run.
+  - name: Glints Vietnam
+    provider: glints
+    countryCode: VN
+    enabled: false
+  # Off: a Cloudflare challenge blocks non-browser requests; re-enable after `node update-system.mjs` and a clean dry run.
+  - name: ITviec
+    provider: itviec
+    enabled: false
+  - name: Platsbanken
+    provider: platsbanken
+    enabled: true
+  # Jobindex needs a search URL; filters are query parameters.
+  - name: Jobindex
+    provider: jobindex
+    careers_url: https://www.jobindex.dk/jobsoegning?q=data
+    enabled: true
+  - name: Arbeitnow
+    provider: arbeitnow
+    enabled: true
+  - name: Himalayas
+    provider: himalayas
+    enabled: true
+  # Wellfound is global; the engine requires roles and/or locations (slugs from a Wellfound search page).
+  - name: Wellfound
+    provider: wellfound
+    wellfound:
+      roles: [data-analyst, data-scientist, data-engineer, analytics-manager]
+      remote: true
+    enabled: true
+  - name: Hacker News Who is hiring
+    provider: hackernews
+    enabled: true
+  # Off: the engine's fixed Instahyre endpoint returns 404; re-enable after `node update-system.mjs` and a clean dry run.
+  - name: Instahyre
+    provider: instahyre
+    enabled: false
+extra_companies: []
+
+# Size of the shortlist /rank shows.
+shortlist_min_score: 60
+shortlist_max_items: 20
+
+# /scrape reads the career-page sources in batches of this many, one engine run each, and keeps the
+# jobs of every finished batch. It starts no batch that would end past the soft limit
+# (minutes); the next scan carries on with the sources it did not reach.
+scan_batch_size: 20
+scan_soft_minutes: 10
