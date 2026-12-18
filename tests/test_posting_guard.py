@@ -1655,5 +1655,211 @@ class EmptyInputTests(GuardFixture):
         self.assertIn("cannot remove output: Permission denied", err)
 
 
+class ExpectTitle(GuardFixture):
+    """--expect-title / --expect-key: the fetched page must be the posting asked for.
+
+    Four /rank scoring agents once shared one scratchpad and saved their pages
+    as 1.html, 2.html, ...: one agent read another's file and scored the wrong
+    job, and nothing in the gate could tell. The check makes that a loud,
+    distinct failure (exit 3) instead of a silent wrong score. All titles here
+    are invented."""
+
+    PAGE = (
+        "<html><head><title>Lead Insights Engineer (Shipping) - Examplecorp</title></head>"
+        "<body><h1>Lead Insights Engineer (Shipping)</h1><p>Remote. Build reporting models.</p></body></html>"
+    )
+
+    def state_with(self, seen, name="seen_jobs.json"):
+        return self.write(name, json.dumps({"seen": seen}))
+
+    def test_matching_title_passes_and_is_reported(self):
+        page = self.write("p.html", self.PAGE)
+        code, out, _ = self.run_main("--in", str(page), "--html", "--json", "--expect-title", "Lead Insights Engineer (Shipping)")
+        self.assertEqual(code, 0)
+        self.assertTrue(self.findings_of(out)["title_match"])
+
+    def test_case_punctuation_and_dash_variants_match(self):
+        page = self.write("p.html", "<h1>Lead Insights Engineer – Food / Drink x2 openings</h1><p>Body text.</p>")
+        code, out, _ = self.run_main("--in", str(page), "--html", "--json", "--expect-title", "lead insights engineer - Food/Drink x2 Openings")
+        self.assertEqual(code, 0)
+        self.assertTrue(self.findings_of(out)["title_match"])
+
+    def test_reordered_title_words_match(self):
+        page = self.write("p.txt", "Reporting Platform Manager\nLead a team of report builders.")
+        code, out, _ = self.run_main("--in", str(page), "--text", "--json", "--expect-title", "Manager, Reporting Platform")
+        self.assertEqual(code, 0)
+        self.assertTrue(self.findings_of(out)["title_match"])
+
+    def test_reworded_copies_of_the_same_title_match(self):
+        # Employer pages and summaries spell one title several ways; a reworded
+        # copy of the right posting must not be refused and retired unscored.
+        cases = [
+            ("Sr. Insights Analyst", "Senior Insights Analyst, Examplecorp"),
+            ("Insights Engineer II", "Insights Engineer 2 - join us"),
+            ("AVP - Reporting", "Assistant Vice President - Reporting"),
+            ("Lead Model Builder - GenAI", "Lead Model Builder - Generative AI"),
+            ("Insights Analyst (m/f/d)", "Insights Analyst (all genders)"),
+            ("Insights Analyst | Hybrid", "Insights Analyst, Exampletown"),
+            ("Reporting Mgr", "Reporting Manager"),
+        ]
+        for expected, text in cases:
+            with self.subTest(expected=expected):
+                self.assertTrue(posting_guard.title_found(expected, text))
+
+    def test_marker_words_are_dropped_only_inside_markers(self):
+        # A bare letter or a leading "Hybrid"/"Remote" can be the word that tells
+        # two jobs apart; only gender-marker runs and work-mode suffixes go.
+        cases = [
+            ("Head of X", "Head of Y. Join us.", False),
+            ("Hybrid Cloud Architect", "Cloud Architect", False),
+            ("Remote Sensing Analyst", "Sensing Analyst", False),
+            ("Insights Analyst (M/W/D)", "Insights Analyst", True),
+            ("Insights Analyst - Remote", "Insights Analyst, Exampletown", True),
+            ("Insights Analyst (Hybrid)", "Insights Analyst", True),
+            ("Insights Analyst | Remote, Exampletown", "Insights Analyst, Exampletown", True),
+            ("Insights Analyst (w/m/d/x/h)", "Insights Analyst", True),
+            ("Hybrid Cloud Architect", "Examplecorp Careers | Hybrid Cloud Architect", True),
+            ("Remote Sensing Analyst", "Jobs - Remote Sensing Analyst", True),
+            ("Analyst - Hybrid Cloud", "Analyst - Multi Cloud", False),
+            ("Lead, Remote Sensing", "Lead, Sensing", False),
+            ("Embedded H/W Engineer", "Embedded S/W Engineer", False),
+            ("Validation Engineer (H/W)", "Validation Engineer (S/W)", False),
+            ("Analyste Donnees (H/F)", "Analyste Donnees", True),
+            ("Remote - Insights Analyst", "Careers | Remote - Insights Analyst", True),
+            ("Insights Analyst (Remote / Hybrid)", "Insights Analyst", True),
+            ("Remote Sensing Analyst", "Remote\nSensing Analyst", True),
+            ("Hybrid Cloud Architect", "Hybrid/Cloud Architect", True),
+            ("Insights Analyst (m/w/div)", "Insights Analyst", True),
+            ("Remote Sensing Analyst", "Remote\n- Sensing Analyst", True),
+            ("Remote Sensing Analyst", "Careers | Remote\nSensing Analyst", True),
+            ("Remote Sensing Analyst", "Careers | Remote\n- Sensing Analyst", True),
+            ("Remote Sensing Analyst", "Jobs | Remote\n(Sensing Analyst)", True),
+            ("Remote Sensing Analyst", "Careers - Remote\n/ Sensing Analyst", True),
+            ("Insights Analyst - Remote\r\n", "Insights Analyst, Exampletown", True),
+            ("Insights Analyst | Remote, Exampletown", "Insights Analyst\nRemote, Exampletown", True),
+            ("Hybrid | Cloud Architect", "Cloud Architect", True),
+        ]
+        for expected, text, ok in cases:
+            with self.subTest(expected=expected, text=text):
+                self.assertEqual(posting_guard.title_found(expected, text), ok)
+
+    def test_a_title_split_across_html_lines_still_matches(self):
+        page = self.write("p.html", "<h1>Remote<br>Sensing Analyst</h1><div>Hybrid</div><div>Cloud team</div>")
+        code, _, _ = self.run_main("--in", str(page), "--html", "--expect-title", "Remote Sensing Analyst")
+        self.assertEqual(code, 0)
+
+    def test_title_check_is_linear_on_long_whitespace_runs(self):
+        # Posting text is untrusted: a long run of kept whitespace after a
+        # work-mode tag once made the check take seconds per 10k characters.
+        import time
+        text = "Data Analyst | hybrid" + "\u2003" * 200_000 + "x"
+        started = time.monotonic()
+        posting_guard.title_found("Senior Data Analyst", text)
+        self.assertLess(time.monotonic() - started, 2.0)
+
+    def test_a_different_posting_exits_3_and_removes_a_stale_output(self):
+        page = self.write("p.html", self.PAGE.replace("(Shipping)", "(Growth Markets - All regions)"))
+        out_file = self.tmp / "clean.txt"
+        out_file.write_text("cleaned text from an earlier run\n", encoding="utf-8")
+        code, out, err = self.run_main(
+            "--in", str(page), "--html", "--json", "--out", str(out_file),
+            "--expect-title", "Lead Insights Engineer (Shipping)",
+        )
+        self.assertEqual(code, 3)
+        self.assertFalse(self.findings_of(out)["title_match"])
+        self.assertIn("title mismatch", err)
+        self.assertFalse(out_file.exists(), "a stale cleaned posting must not survive as this job's text")
+
+    def test_allow_mismatch_keeps_the_text_with_a_warning(self):
+        page = self.write("p.html", self.PAGE.replace("(Shipping)", "(Growth Markets)"))
+        code, out, _ = self.run_main(
+            "--in", str(page), "--html", "--json", "--allow-mismatch",
+            "--expect-title", "Lead Insights Engineer (Shipping)",
+        )
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("posting_guard: ⚠ title differs, check same job; "))
+        self.assertFalse(self.findings_of(out)["title_match"])
+        self.assertIn("Growth Markets", self.text_of(out))
+
+    def test_without_the_flag_nothing_changes(self):
+        page = self.write("p.html", self.PAGE)
+        code, out, _ = self.run_main("--in", str(page), "--html", "--json")
+        self.assertEqual(code, 0)
+        self.assertNotIn("title_match", self.findings_of(out))
+
+    def test_no_text_still_exits_1_before_the_title_check(self):
+        code, _, _ = self.run_main("--text", "--json", "--expect-title", "Analyst", stdin_text="   \n")
+        self.assertEqual(code, 1)
+
+    def test_expect_key_reads_the_title_from_state_so_it_never_touches_a_shell(self):
+        # Scraped titles can carry quotes and $; put on a command line they break
+        # the command or run shell text. The agent passes the slug key and the
+        # gate reads the title itself.
+        state = self.state_with({"acme_quoted-title": {"title": "Analyst'; touch /tmp/x; echo '$HOME"}})
+        page = self.write("p.txt", "Analyst'; touch /tmp/x; echo '$HOME\nRole details.")
+        code, out, _ = self.run_main("--in", str(page), "--text", "--json", "--expect-key", "acme_quoted-title", "--state", str(state))
+        self.assertEqual(code, 0)
+        self.assertTrue(self.findings_of(out)["title_match"])
+        other = self.state_with({"acme_quoted-title": {"title": "Pipeline Engineer"}}, name="other.json")
+        code, _, _ = self.run_main("--in", str(page), "--text", "--expect-key", "acme_quoted-title", "--state", str(other))
+        self.assertEqual(code, 3)
+
+    def test_a_malformed_key_is_a_usage_error(self):
+        state = self.state_with({"a": {"title": "Analyst"}})
+        page = self.write("p.txt", "Analyst")
+        for key in ("a;rm", "../a", ".."):
+            with self.subTest(key=key):
+                code, _, err = self.run_main("--in", str(page), "--text", "--expect-key", key, "--state", str(state))
+                self.assertEqual(code, 2)
+                self.assertIn("--expect-key", err)
+
+    def test_a_key_with_no_stored_title_exits_4(self):
+        # Rerunning cannot fix a missing title, so it is told apart from exit 2
+        # (fix the command) and the scorer returns the job unreachable.
+        state = self.state_with({"a": {"title": "Analyst"}, "b": "not an entry", "c": {"title": " - "}})
+        page = self.write("p.txt", "Analyst")
+        for key in ("missing", "b", "c"):
+            with self.subTest(key=key):
+                code, _, err = self.run_main("--in", str(page), "--text", "--expect-key", key, "--state", str(state))
+                self.assertEqual(code, 4)
+                self.assertIn("no stored title", err)
+
+    def test_title_and_key_are_exclusive(self):
+        page = self.write("p.txt", "Analyst")
+        with self.assertRaises(SystemExit):
+            self.run_main("--in", str(page), "--text", "--expect-title", "A", "--expect-key", "a")
+
+    def test_requisition_codes_in_the_title_do_not_cause_a_mismatch(self):
+        # Titles often carry requisition codes an employer's own page drops.
+        page = self.write("p.txt", "Sr. Insights Analyst - Reporting, Exampletown. Join our team.")
+        code, _, _ = self.run_main("--in", str(page), "--text", "--expect-title", "Sr. Insights Analyst - Reporting - REQ/AB/1234/2026")
+        self.assertEqual(code, 0)
+
+    def test_code_rule_keeps_underscore_joined_role_words_and_short_titles_strict(self):
+        cases = [
+            ("Widget Platform Analyst_0042", "Widget Platform Lead. Join us.", False),
+            ("Widget Platform Analyst_0042", "Widget Platform Analyst, Exampletown", True),
+            ("L2 Support", "Support Engineer role", False),
+            ("Analyst - 00777", "Senior Analyst, other company", False),
+        ]
+        for expected, text, ok in cases:
+            with self.subTest(expected=expected, text=text):
+                self.assertEqual(posting_guard.title_found(expected, text), ok)
+
+    def test_a_wrong_shaped_state_file_is_exit_2_not_a_crash(self):
+        page = self.write("p.txt", "Analyst")
+        for body in ("[1, 2]", '{"seen": [1]}', "{bad"):
+            with self.subTest(body=body):
+                state = self.write("bad.json", body)
+                code, _, err = self.run_main("--in", str(page), "--text", "--expect-key", "a", "--state", str(state))
+                self.assertEqual(code, 2)
+                self.assertIn("posting_guard:", err)
+
+    def test_an_empty_expected_title_is_a_usage_error(self):
+        page = self.write("p.html", self.PAGE)
+        code, _, err = self.run_main("--in", str(page), "--html", "--expect-title", " - ")
+        self.assertEqual(code, 2)
+        self.assertIn("--expect-title", err)
+
 if __name__ == "__main__":
     unittest.main()

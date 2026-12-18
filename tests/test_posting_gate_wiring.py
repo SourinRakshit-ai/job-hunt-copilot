@@ -122,6 +122,28 @@ class OtherFrontDoors(unittest.TestCase):
                 self.assertNotRegex(text, r"\$SCRATCHPAD/", "use ${SCRATCHPAD:?...} so an unset variable fails loudly")
                 self.assertIn("${SCRATCHPAD:?", text)
 
+    def test_scorer_files_are_per_job_and_titles_are_checked(self):
+        """/rank runs several posting-scorer agents at once in one scratchpad.
+        Files named by batch position (1.html, 2.html) collided: one agent read
+        another's page and scored the wrong job. Each file is named by the job's
+        unique key, and every gate call checks the page holds the expected title."""
+        scorer = (REPO / ".claude" / "agents" / "posting-scorer.md").read_text(encoding="utf-8")
+        self.assertNotIn("<n>.html", scorer)
+        self.assertIn("/<key>.html", scorer)
+        self.assertIn("--expect-key", scorer)
+        self.assertRegex(scorer, r"[Ee]xit 3", "the scorer must treat a title mismatch as a failed rung")
+        self.assertRegex(scorer, r"exit-3 rung.{0,80}discard", "a wrong page's verdict must not attach to this job")
+        for text in (scorer, (REPO / ".claude" / "commands" / "rank.md").read_text(encoding="utf-8")):
+            # A reworded title must reach the user with a warning, not be retired
+            # unscored; a key with no stored title is unreachable, not "fix the command".
+            self.assertIn("--allow-mismatch", text)
+            self.assertRegex(text, r"[Ee]xit 4")
+        rank = (REPO / ".claude" / "commands" / "rank.md").read_text(encoding="utf-8")
+        self.assertIn("--expect-key", rank)
+        for text in (scorer, rank):
+            # A scraped title on a command line breaks on quotes and can run shell text.
+            self.assertNotIn("--expect-title", text)
+
     def test_fetch_agents_can_discover_installed_portals(self):
         for name in ("posting-fetcher.md", "posting-scorer.md"):
             text = (REPO / ".claude" / "agents" / name).read_text(encoding="utf-8")

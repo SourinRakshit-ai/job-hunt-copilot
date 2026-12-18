@@ -150,6 +150,150 @@ class Candidates(RankStateCase):
             ["high-first", "high-second", "medium", "low", "missing", "unknown", "malformed"],
         )
 
+    def test_newer_postings_come_first_within_a_fit_level(self):
+        # /scan stores every engine job as fit "medium", so within a level the
+        # saved order was insertion order: a 1,000-entry backlog of old engine
+        # jobs sat in front of postings scraped today. Newest posted_date wins
+        # within a level; undated or unparseable dates go after the dated ones,
+        # in saved order, and never jump a fit level.
+        self.write_state(
+            {
+                "old": entry(company="A", fit="medium", posted_date="2026-06-01"),
+                "undated": entry(company="B", fit="medium"),
+                "garbled": entry(company="C", fit="medium", posted_date="ASAP"),
+                "fresh": entry(company="D", fit="medium", posted_date="2026-09-01"),
+                "low-fresh": entry(company="E", fit="low", posted_date="2026-09-02"),
+                "high-old": entry(company="F", fit="high", posted_date="2025-01-01"),
+            }
+        )
+        out = self.run_tool("candidates", "--limit", "0", "--tracker", str(self.tmp / "none.csv"))
+        self.assertEqual(
+            [row["key"] for row in out["selected"]],
+            ["high-old", "fresh", "old", "undated", "garbled", "low-fresh"],
+        )
+
+    def test_engine_medium_is_a_placeholder_ranked_after_assessed_medium(self):
+        # scan_pipeline stores every engine job as fit "medium" without reading
+        # it; /scrape's medium comes from a quick fit check of the posting. The
+        # placeholder sorts after an assessed medium but before an assessed low,
+        # however new the engine job is. Stored data is not rewritten.
+        self.write_state(
+            {
+                "engine-new": entry(company="A", fit="medium", source="engine", posted_date="2026-09-02"),
+                "low": entry(company="B", fit="low", source="cli", posted_date="2026-09-02"),
+                "scraped": entry(company="C", fit="medium", source="cli", posted_date="2026-08-20"),
+                "engine-high": entry(company="D", fit="high", source="engine", posted_date="2026-08-01"),
+            }
+        )
+        out = self.run_tool("candidates", "--limit", "0", "--tracker", str(self.tmp / "none.csv"))
+        self.assertEqual([row["key"] for row in out["selected"]], ["engine-high", "scraped", "engine-new", "low"])
+        stored = json.loads(self.state.read_text(encoding="utf-8"))["seen"]
+        self.assertEqual(stored["engine-new"]["fit"], "medium")
+
+    def test_a_scored_engine_job_is_not_treated_as_a_placeholder_under_all(self):
+        # apply writes a score but never rewrites `fit`, so under --all an engine
+        # job the model already read must not drop below unread ones.
+        self.write_state(
+            {
+                "engine-unread": entry(company="A", fit="medium", source="engine", posted_date="2026-09-02"),
+                "engine-scored": entry(company="B", fit="medium", source="engine", status="ranked", rank_score=70, posted_date="2026-08-01"),
+                "scraped": entry(company="C", fit="medium", source="cli", posted_date="2026-08-20"),
+            }
+        )
+        out = self.run_tool("candidates", "--all", "--limit", "0", "--tracker", str(self.tmp / "none.csv"))
+        self.assertEqual([row["key"] for row in out["selected"]], ["scraped", "engine-scored", "engine-unread"])
+
+    def test_per_company_cap_spreads_a_batch_across_employers(self):
+        # A batch of 20 once went 18 to one employer's near-identical roles.
+        # The cap defers a company's extra jobs to a later run (counted in
+        # `deferred`) so other employers get the slots.
+        seen = {f"acme{i}": entry(company="Acme Inc.", title=f"Role {i}") for i in range(5)}
+        seen.update({f"beta{i}": entry(company="Beta", title=f"Role {i}") for i in range(2)})
+        self.write_state(seen)
+        out = self.run_tool(
+            "candidates", "--limit", "4", "--per-company", "2", "--tracker", str(self.tmp / "none.csv")
+        )
+        self.assertEqual([row["key"] for row in out["selected"]], ["acme0", "acme1", "beta0", "beta1"])
+        self.assertEqual(out["eligible"], 7)
+        self.assertEqual(out["deferred"], 3)
+
+    def test_capped_extras_stay_inside_their_fit_level(self):
+        # The owner's call: a company's 4th high-fit job sorts right after the
+        # other companies' high-fit jobs, not behind medium or low ones.
+        seen = {f"acme{i}": entry(company="Acme", title=f"Role {i}", fit="high") for i in range(4)}
+        seen["beta"] = entry(company="Beta", fit="high")
+        seen["gamma"] = entry(company="Gamma", fit="medium")
+        seen["delta"] = entry(company="Delta", fit="low")
+        self.write_state(seen)
+        out = self.run_tool("candidates", "--limit", "0", "--per-company", "3", "--tracker", str(self.tmp / "none.csv"))
+        self.assertEqual(
+            [row["key"] for row in out["selected"]],
+            ["acme0", "acme1", "acme2", "beta", "acme3", "gamma", "delta"],
+        )
+
+    def test_cap_counts_a_company_across_fit_levels(self):
+        # Three high-fit Acme jobs fill Acme's share, so its medium job and its
+        # unread /scan placeholder are extras at the end of their own levels.
+        seen = {f"acme{i}": entry(company="Acme", title=f"Role {i}", fit="high") for i in range(3)}
+        seen["acme-med"] = entry(company="Acme", title="Med", fit="medium", source="cli")
+        seen["gamma"] = entry(company="Gamma", fit="medium", source="cli")
+        seen["acme-scan"] = entry(company="Acme", title="Scan", fit="medium", source="engine")
+        seen["delta-scan"] = entry(company="Delta", fit="medium", source="engine")
+        seen["low"] = entry(company="Zeta", fit="low")
+        self.write_state(seen)
+        out = self.run_tool("candidates", "--limit", "0", "--per-company", "3", "--tracker", str(self.tmp / "none.csv"))
+        self.assertEqual(
+            [row["key"] for row in out["selected"]],
+            ["acme0", "acme1", "acme2", "gamma", "acme-med", "delta-scan", "acme-scan", "low"],
+        )
+
+    def test_per_company_cap_matches_legal_form_variants(self):
+        self.write_state(
+            {
+                "a1": entry(company="Acme Inc.", title="One"),
+                "a2": entry(company="ACME", title="Two"),
+                "a3": entry(company="Acme Ltd", title="Three"),
+                "b1": entry(company="Beta", title="Four"),
+            }
+        )
+        out = self.run_tool(
+            "candidates", "--limit", "3", "--per-company", "2", "--tracker", str(self.tmp / "none.csv")
+        )
+        self.assertEqual([row["key"] for row in out["selected"]], ["a1", "a2", "b1"])
+
+    def test_per_company_cap_never_shrinks_a_batch_it_could_fill(self):
+        # The cap reorders, it does not discard: with nothing else eligible,
+        # one employer's jobs still fill the batch.
+        self.write_state({f"acme{i}": entry(title=f"Role {i}") for i in range(6)})
+        out = self.run_tool(
+            "candidates", "--limit", "4", "--per-company", "2", "--tracker", str(self.tmp / "none.csv")
+        )
+        self.assertEqual([row["key"] for row in out["selected"]], ["acme0", "acme1", "acme2", "acme3"])
+        self.assertEqual(out["deferred"], 2)
+
+    def test_jobs_without_a_company_are_not_capped_together(self):
+        self.write_state({f"n{i}": entry(company=None, title=f"Role {i}") for i in range(4)})
+        out = self.run_tool(
+            "candidates", "--limit", "4", "--per-company", "1", "--tracker", str(self.tmp / "none.csv")
+        )
+        self.assertEqual(len(out["selected"]), 4)
+
+    def test_per_company_zero_turns_the_cap_off(self):
+        seen = {f"acme{i}": entry(title=f"Role {i}") for i in range(4)}
+        seen["beta"] = entry(company="Beta")
+        self.write_state(seen)
+        out = self.run_tool(
+            "candidates", "--limit", "3", "--per-company", "0", "--tracker", str(self.tmp / "none.csv")
+        )
+        self.assertEqual([row["key"] for row in out["selected"]], ["acme0", "acme1", "acme2"])
+
+    def test_default_per_company_cap_is_three(self):
+        seen = {f"acme{i}": entry(title=f"Role {i}") for i in range(5)}
+        seen["beta"] = entry(company="Beta")
+        self.write_state(seen)
+        out = self.run_tool("candidates", "--limit", "4", "--tracker", str(self.tmp / "none.csv"))
+        self.assertEqual([row["key"] for row in out["selected"]], ["acme0", "acme1", "acme2", "beta"])
+
     def test_tracker_pairs_are_excluded(self):
         self.write_state({"a": entry(company="Acme", title="SOC Analyst"), "b": entry(company="Other")})
         tracker = self.tmp / "tracker.csv"

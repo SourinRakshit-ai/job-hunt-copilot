@@ -64,7 +64,17 @@ keeps its ⚠ verdict and findings, so the alarm still reaches the user. 2 when
 (not on Windows), documents/applications/ and documents/postings/, or --out
 cannot be written (or, on exit 1, cannot be removed) or it or its directory points
 inside this repository or outside the temp directory and /tmp (not on
-Windows), or either path cannot be resolved. --out is replaced, never
+Windows), or either path cannot be resolved, or --expect-title has nothing to
+match, or --expect-key is malformed or the --state file cannot be read. 3 when
+--expect-title (or --expect-key, which reads the title from the --state file)
+is given and the cleaned text does not contain that title, after both are
+normalised: the page holds a different job, so it is handled like exit 1 (no
+text printed, no --out file kept) and findings carry `"title_match": false`.
+With --allow-mismatch a mismatch instead keeps the text, exits 0 and puts a ⚠
+title warning at the front of the verdict. 4 when --expect-key names a key the
+state file holds no title for: no check is possible, and rerunning will not
+change that.
+--out is replaced, never
 written through (the cleaned posting is untrusted text and belongs in the
 session scratchpad, never next to the workflow's own files or the user's).
 """
@@ -684,6 +694,113 @@ def guard(raw: str, mode: str):
     return text, findings
 
 
+TITLE_WORD = re.compile(r"[^\W_]+")
+# Postings spell one title several ways; both sides are normalised before they
+# are compared, so a reworded copy of the right posting is not refused.
+TITLE_ALIASES = {
+    "sr": ["senior"], "snr": ["senior"], "jr": ["junior"], "mgr": ["manager"],
+    "assoc": ["associate"], "dir": ["director"], "eng": ["engineer"], "engr": ["engineer"],
+    "vp": ["vice", "president"], "avp": ["assistant", "vice", "president"],
+    "svp": ["senior", "vice", "president"], "genai": ["generative", "ai"],
+    "ii": ["2"], "iii": ["3"], "iv": ["4"],
+}
+# Gender markers ("(m/f/d)", "(all genders)") and work-mode tags ("| Hybrid",
+# "- Remote") say nothing about which job a page holds, so they are removed
+# before comparing. Only those marker shapes go: a bare letter or a leading
+# "Hybrid" can be the word that tells two jobs apart.
+TITLE_MARKERS = (
+    # (m/f/d), (w/m/d/x/h); a two-letter run only for known gender pairs in
+    # brackets, so "(H/W)" and a bare "H/W" stay words.
+    re.compile(
+        r"(?i)\(\s*(?:[mf]\s*/\s*[fmwh]|[hw]\s*/\s*[fm])\s*\)"
+        r"|\(\s*[mfwdxh](?:\s*/\s*[mfwdxh]){2,4}\s*\)|\b[mfwdxh](?:\s*/\s*[mfwdxh]){2,4}\b"
+        r"|\(\s*m\s*/\s*w\s*/\s*div(?:ers)?\s*\)"
+    ),
+    re.compile(r"(?i)\(?\ball\s+genders?\)?"),
+    # A work-mode word only when it is the whole tag: "| Hybrid", "- Remote,",
+    # "(On-site)", "Remote - " at a line start, "(Remote / Hybrid)".
+    # "| Hybrid Cloud Architect" keeps its first word. Whitespace is collapsed
+    # before this runs, and no two quantifiers share a run, so it stays linear.
+    re.compile(
+        r"(?im)(?:\(|\||/|\s[-–—]\s|,) ?(?:hybrid|remote|on-?site|wfh) ?\)?(?=[)|,/]| [-–—] |$(?!\n))"
+        # At a line start only before a real separator on the same line
+        # ("Remote - Analyst"), so "Remote<br>Sensing Analyst" or "Hybrid/Cloud"
+        # keeps its first word. A tag before a line break is kept on the page
+        # (extra page words never cause a mismatch); only the end of the text,
+        # where a one-line stored title ends, counts as a closer.
+        r"|^(?:hybrid|remote|on-?site|wfh)(?= ?(?:[|,]|[-–—]\s))"
+    ),
+)
+
+
+def title_words(text: str) -> list[str]:
+    return TITLE_WORD.findall(text.casefold())
+
+
+def _title_terms(text: str) -> list[str]:
+    # One space per run, one newline per line break: page text can carry long
+    # runs of exotic whitespace, and the markers must not scan them repeatedly.
+    text = re.sub(r"\s*\n\s*", "\n", re.sub(r"[^\S\n]+", " ", text)).strip()
+    for marker in TITLE_MARKERS:
+        text = marker.sub(" ", text)
+    return [term for word in title_words(text) for term in TITLE_ALIASES.get(word, [word])]
+
+
+def title_found(expected: str, text: str) -> bool:
+    """True when the cleaned posting contains the expected job title.
+
+    Both sides are normalised first (case, punctuation, common abbreviations,
+    roman numerals, gender-marker runs and work-mode suffixes). The title phrase may then
+    appear anywhere; failing that, every title word must appear as a whole
+    word, which covers reordered titles ("Manager, Reporting Platform").
+    A generic title that is a prefix of a different job's title still matches:
+    this catches a page that holds another posting, not every lookalike.
+    """
+    wanted = _title_terms(expected) or title_words(expected)
+    words = _title_terms(text)
+    if f" {' '.join(wanted)} " in f" {' '.join(words)} ":
+        return True
+    # Requisition codes ("REQ/AB/1234/2026", "[X100-00001]") are often dropped
+    # by an employer's own copy, so they are not required here: a chunk holding
+    # a digit is dropped whole, except that an underscore-joined chunk
+    # ("Analyst_0042") keeps its digit-free words. A title this would cut below
+    # two words ("L2 Support") keeps every word, or the check goes loose.
+    kept = []
+    for chunk in expected.split():
+        if not any(ch.isdigit() for ch in chunk):
+            kept.append(chunk)
+        elif "_" in chunk:
+            kept.extend(w for w in title_words(chunk) if not any(ch.isdigit() for ch in w))
+    required = set(_title_terms(" ".join(kept)))
+    if len(required) < 2:
+        required = set(wanted)
+    return required <= set(words)
+
+
+class MissingTitle(LookupError):
+    """The key is well formed but the state holds no title for it."""
+
+
+SAFE_KEY = re.compile(r"[A-Za-z0-9_.-]+")
+STATE = Path(__file__).resolve().parent.parent / "job_scraper" / "seen_jobs.json"
+
+
+def title_for_key(key: str, state: Path) -> str:
+    """The stored title for a seen_jobs.json key, read here so a scraped title
+    (quotes, $, backticks) never has to pass through a shell command line."""
+    if not SAFE_KEY.fullmatch(key) or key.strip(".") == "":
+        raise ValueError(f"--expect-key {key!r} is not a job key")
+    doc = json.loads(state.read_text(encoding="utf-8"))
+    seen = doc.get("seen") if isinstance(doc, dict) else None
+    if not isinstance(seen, dict):
+        raise ValueError(f"--expect-key {key!r}: {state} is not a job state file")
+    entry = seen.get(key)
+    title = entry.get("title") if isinstance(entry, dict) else None
+    if not isinstance(title, str) or not title_words(title):
+        raise MissingTitle(f"--expect-key {key!r} has no stored title in {state}")
+    return title
+
+
 def _plain_findings(findings: dict) -> str:
     lines = []
     for key in ("hidden_blocks", "instruction_like", "invisible_text", "hidden_urls", "homoglyph_runs"):
@@ -746,8 +863,44 @@ def main(argv=None) -> int:
     mode.add_argument("--text", action="store_const", const="text", dest="mode")
     parser.add_argument("--out", type=Path, default=None, help="write the cleaned text here (the file and its directory in the system temp dir or /tmp, not on Windows) instead of stdout")
     parser.add_argument("--json", action="store_true", help="print findings as JSON")
+    expect = parser.add_mutually_exclusive_group()
+    expect.add_argument(
+        "--expect-title",
+        default=None,
+        help="the job title this page must hold; exit 3 when the cleaned text does not contain it",
+    )
+    expect.add_argument(
+        "--expect-key",
+        default=None,
+        help="like --expect-title, with the title read from seen_jobs.json by job key (agents use this, "
+        "so a scraped title never appears on a command line)",
+    )
+    parser.add_argument(
+        "--state",
+        type=Path,
+        default=STATE,
+        help="job state file --expect-key reads (default job_scraper/seen_jobs.json, the same default as rank_state.py; "
+        "pass the same path when rank_state.py runs with its own --state)",
+    )
+    parser.add_argument(
+        "--allow-mismatch",
+        action="store_true",
+        help="on a title mismatch, keep the text and exit 0 with a ⚠ verdict instead of exit 3",
+    )
     parser.set_defaults(mode="auto")
     args = parser.parse_args(argv)
+    if args.expect_key is not None:
+        try:
+            args.expect_title = title_for_key(args.expect_key, args.state)
+        except MissingTitle as exc:
+            print(f"posting_guard: {exc}", file=sys.stderr)
+            return 4
+        except (OSError, ValueError) as exc:
+            print(f"posting_guard: {exc}", file=sys.stderr)
+            return 2
+    if args.expect_title is not None and not title_words(args.expect_title):
+        print("posting_guard: --expect-title has no letters or digits to match", file=sys.stderr)
+        return 2
 
     given = ", ".join(f"{flag} {path}" for flag, path in (("--in", args.infile), ("--out", args.out)) if path is not None)
     try:
@@ -769,6 +922,19 @@ def main(argv=None) -> int:
         return 2
 
     cleaned, findings = guard(raw, args.mode)
+    mismatch = False
+    if args.expect_title is not None and cleaned:
+        findings["title_match"] = title_found(args.expect_title, cleaned)
+        mismatch = not findings["title_match"]
+        if mismatch and args.allow_mismatch:
+            # Every rung was refused: score the best page, but with a warning the
+            # user sees, rather than retiring a live posting whose title is
+            # worded differently from the stored one.
+            rest = findings["verdict"].removeprefix("posting_guard: ").removeprefix("⚠ ")
+            findings["verdict"] = (
+                "posting_guard: ⚠ title differs, check same job; " + rest
+            )
+            mismatch = False
     print(findings["verdict"])
     print("--- findings ---")
     print(json.dumps(findings, ensure_ascii=False, indent=2) if args.json else _plain_findings(findings))
@@ -777,8 +943,18 @@ def main(argv=None) -> int:
     # alarm is for the user) but exits 1 like a refusal, so a caller can branch
     # on the exit code alone and never evaluates an empty posting.
     no_text = not cleaned
+    # A page holding a different job is withheld like an empty one: no saved
+    # file (a stale one from an earlier run is removed) and no text on stdout,
+    # so nothing downstream can score it as the requested posting.
+    withhold = no_text or mismatch
+    if mismatch:
+        print(
+            f'posting_guard: title mismatch - the page does not contain "{args.expect_title}"; '
+            "it is not the requested posting",
+            file=sys.stderr,
+        )
     if args.out is not None:
-        if not no_text:
+        if not withhold:
             try:
                 args.out.parent.mkdir(parents=True, exist_ok=True)
                 fd, tmp_name = tempfile.mkstemp(dir=args.out.parent, prefix=".posting_guard.", suffix=".tmp")
@@ -798,10 +974,12 @@ def main(argv=None) -> int:
             except OSError as exc:
                 print(f"posting_guard: cannot remove output: {exc}", file=sys.stderr)
                 return 2
-    else:
+    elif not mismatch:
         print("--- text ---")
         print(cleaned)
-    return 1 if no_text else 0
+    if no_text:
+        return 1
+    return 3 if mismatch else 0
 
 
 if __name__ == "__main__":

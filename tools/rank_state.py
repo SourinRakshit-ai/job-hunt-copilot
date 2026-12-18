@@ -18,7 +18,8 @@ This moves the state-file traffic into code. Three subcommands:
                report is built from
 
 Selection and projection follow Step 1's rules (status filter, tracker
-exclusion, focus filter, saved fit order, `--limit`/`--all`); the write-back
+exclusion, focus filter, fit order then newest posting, `--per-company`,
+`--limit`/`--all`); the write-back
 follows Step 4's existing rules exactly (the `location` -> `location_verdict`
 legacy migration, the deadline null-is-not-a-correction rule, verbatim
 strengths/gaps persistence, idempotent skip of already-ranked entries); the
@@ -29,7 +30,7 @@ Nothing here fetches a posting or judges a fit. Scoring stays with the model;
 this only removes the state file from the conversation.
 
 Usage:
-  python3 tools/rank_state.py candidates [--all] [--focus TEXT] [--limit N]
+  python3 tools/rank_state.py candidates [--all] [--focus TEXT] [--limit N] [--per-company N]
   python3 tools/rank_state.py sweep [--write] [--exclude KEY,KEY]
   python3 tools/rank_state.py apply --results results.json [--dry-run] [--now ISO-DATETIME]
 
@@ -57,6 +58,7 @@ WEIGHTS = {"technical": 0.30, "experience": 0.25, "behavioral": 0.15, "career": 
 BANDS = ((75, "Strong Fit"), (60, "Good Fit"), (45, "Moderate Fit"), (30, "Weak Fit"), (0, "Poor Fit"))
 
 DEFAULT_LIMIT = 10
+DEFAULT_PER_COMPANY = 3
 URGENT_DAYS = 7
 ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -297,6 +299,30 @@ def entry_location_verdict(entry: dict) -> str | None:
     return legacy if legacy in ("PASS", "FAIL", "FLAG") else None
 
 
+def spread_by_company(rows: list[dict], cap: int, level=lambda row: 0) -> list[dict]:
+    """Up to `cap` jobs per company first within each fit level, then that level's extras.
+
+    A batch once went 18 of 20 to one employer's near-identical roles. A
+    company's jobs past the cap (counted across all levels, in order) move to
+    the end of their own fit level: a fourth high-fit job comes after every
+    other company's high-fit jobs, never behind medium or low ones. Nothing is
+    dropped, so a batch that only one employer can fill still fills. Jobs with
+    no company name are never grouped. `cap` 0 turns this off. `rows` must
+    already be in level order; the stable sort keeps their order otherwise.
+    """
+    if cap <= 0:
+        return rows
+    counts: dict[str, int] = {}
+    extra = set()
+    for i, row in enumerate(rows):
+        name = company_key(row.get("company"))
+        if name:
+            counts[name] = counts.get(name, 0) + 1
+            if counts[name] > cap:
+                extra.add(i)
+    order = sorted(range(len(rows)), key=lambda i: (level(rows[i]), i in extra))
+    return [rows[i] for i in order]
+
 def cmd_candidates(args) -> int:
     _, seen = load_state(args.state)
     rows = tracker_rows(args.tracker)
@@ -338,10 +364,32 @@ def cmd_candidates(args) -> int:
             row["prior_outcome"] = prior
         selected.append(row)
 
-    # Python's stable sort preserves saved order within each fit level.
+    # Fit level first, then the newest posting. /scan stores every engine job
+    # as "medium" without reading it, so that tag sorts after a medium /scrape
+    # assessed and before an assessed low; saved order alone had put a stale
+    # engine backlog in front of today's postings. Undated or unparseable dates
+    # follow the dated ones; the stable sort keeps saved order among equals.
     fit_order = {"high": 0, "medium": 1, "low": 2}
-    selected.sort(key=lambda row: fit_order.get(str(seen[row["key"]].get("fit")), len(fit_order)))
+
+    def level(entry):
+        rank = fit_order.get(str(entry.get("fit")), len(fit_order))
+        # A job the model already scored (apply never rewrites fit) is not a
+        # placeholder any more; only --all can select it again.
+        if entry.get("fit") == "medium" and entry.get("source") == "engine" and "rank_score" not in entry:
+            return rank + 0.5
+        return rank
+
+    def order(row):
+        posted = parse_iso(row.get("posted_date"))
+        return (
+            level(seen[row["key"]]),
+            posted is None,
+            -(posted.toordinal() if posted else 0),
+        )
+
+    selected.sort(key=order)
     eligible = len(selected)
+    selected = spread_by_company(selected, args.per_company, lambda row: level(seen[row["key"]]))
     if args.limit > 0:
         selected = selected[: args.limit]
     print(
@@ -688,6 +736,12 @@ def main() -> int:
     cand.add_argument("--all", action="store_true", help="include every non-skipped status")
     cand.add_argument("--focus", help="substring filter over title, company and stored fit notes")
     cand.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="0 for no cap")
+    cand.add_argument(
+        "--per-company",
+        type=int,
+        default=DEFAULT_PER_COMPANY,
+        help="jobs per company before other companies' jobs get a slot (default %(default)s, 0 to turn off)",
+    )
     cand.set_defaults(func=cmd_candidates)
 
     sweep = sub.add_parser("sweep", parents=[common], help="rule 6's expiry pass, no fetch")
